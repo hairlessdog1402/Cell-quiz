@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 4: 3-Word Cell Speed Drill</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.96) translateY(6px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Minimal Top HUD -->
+    <header class="w-full max-w-2xl mx-auto px-4 pt-5 pb-3">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <!-- Brand & Counter -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                    <i class="fa-solid fa-dna text-sm"></i>
+                </div>
+                <span class="font-display font-extrabold text-sm sm:text-base tracking-tight text-white">
+                    CH.4 <span class="text-emerald-400">CELL REVIEW</span>
+                </span>
+                <span id="card-counter" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-400">
+                    1 / 28
+                </span>
+            </div>
+
+            <!-- Score, Streak & Quick Actions -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-extrabold" title="Score">
+                    <i class="fa-solid fa-check"></i>
+                    <span id="score-count">0</span>
+                </div>
+
+                <div class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs font-extrabold" title="Current Streak">
+                    <i class="fa-solid fa-fire"></i>
+                    <span id="streak-count">0</span>
+                </div>
+
+                <button onclick="shuffleDeck()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold transition-colors flex items-center gap-1.5" title="Shuffle Questions">
+                    <i class="fa-solid fa-shuffle text-emerald-400"></i>
+                    <span class="hidden sm:inline">Shuffle</span>
+                </button>
+
+                <button id="btn-retry-missed" onclick="startRetryMissed()" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition-colors items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span id="missed-count-label">Missed (0)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Ultra-Clean Progress Bar -->
+        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 3.5%"></div>
+        </div>
+    </header>
+
+    <!-- Main Centered Flash-Drill Stage -->
+    <main class="flex-grow flex items-center justify-center px-4 py-4">
+        <div class="w-full max-w-2xl">
+
+            <!-- ACTIVE DRILL CARD -->
+            <section id="drill-card" class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-9 shadow-2xl shadow-black/50 space-y-6">
+                
+                <!-- Question Tag + Clear Textbook Question -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="q-ref-tag" class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-md">
+                            Q1 • Table 1
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span id="retry-badge" class="hidden text-[11px] font-extrabold uppercase tracking-widest text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 rounded-md">
+                                Practice Missed
+                            </span>
+                            <span class="text-[11px] font-semibold text-slate-400">
+                                Type a ~3-word answer
+                            </span>
+                        </div>
+                    </div>
+                    <h1 id="prompt-text" class="font-display text-xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug">
+                        What is the function of the nucleus, and which cell types have it?
+                    </h1>
+                </div>
+
+                <!-- Single Crisp Input Box -->
+                <div class="space-y-2">
+                    <div class="relative flex items-center">
+                        <input
+                            type="text"
+                            id="answer-input"
+                            autocomplete="off"
+                            spellcheck="false"
+                            placeholder="Type ~3 words..."
+                            class="w-full px-5 py-4 pr-24 rounded-2xl bg-slate-950 border-2 border-slate-800 text-white placeholder-slate-600 text-lg sm:text-xl font-bold focus:outline-none focus:border-emerald-500 transition-colors"
+                        />
+                        <button
+                            id="btn-action"
+                            onclick="handleAction()"
+                            class="absolute right-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wide transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+                        >
+                            <span id="btn-action-text">CHECK</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                        <span id="key-hint">Press <kbd class="px-1.5 py-0.5 bg-slate-800 text-slate-300 rounded font-mono">Enter</kbd> to submit</span>
+                        <button onclick="skipCard()" class="hover:text-slate-300 transition-colors font-semibold">
+                            Skip →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- INSTANT REVEAL FEEDBACK PANEL -->
+                <div id="result-panel" class="hidden pt-5 border-t border-slate-800 space-y-4 animate-pop">
+                    
+                    <!-- Status Badge + Subtle Manual Override -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <div id="status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold uppercase tracking-wider">
+                                <!-- Injected dynamically -->
+                            </div>
+                            <span id="match-reason" class="text-xs font-medium text-slate-400"></span>
+                        </div>
+
+                        <button onclick="overrideGrade(true)" id="btn-override-yes" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-950 hover:bg-emerald-500/20 text-slate-400 hover:text-emerald-300 border border-slate-800 hover:border-emerald-500/40 transition-colors">
+                            Override: Mark Correct
+                        </button>
+                    </div>
+
+                    <!-- Your Answer vs Target ~3-Word Answer -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                            <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1">You Typed</p>
+                            <p id="user-echo-text" class="font-display text-base sm:text-lg font-bold text-slate-200 break-words">
+                                —
+                            </p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1">Target (~3 Words)</p>
+                                <p id="model-short-text" class="font-display text-base sm:text-lg font-extrabold text-emerald-400">
+                                    Controls cell (both)
+                                </p>
+                            </div>
+                            <button onclick="toggleDetail()" id="btn-detail-toggle" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white text-[11px] font-bold shrink-0 transition-colors">
+                                Full answer
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hidden by Default: Full Textbook Context -->
+                    <div id="detail-box" class="hidden p-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        <p id="model-detail-text"></p>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- END-OF-DECK SUMMARY SCREEN -->
+            <section id="summary-screen" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-8 sm:p-10 text-center shadow-2xl space-y-6 animate-pop">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-3xl mx-auto">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+
+                <div class="space-y-1">
+                    <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white">Deck Complete!</h2>
+                    <p class="text-slate-400 text-sm">Chapter 4: Cells — 3-Word Speed Drill</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                        <p class="text-xs font-bold uppercase text-slate-500">Score</p>
+                        <p id="final-score" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-0.5">0 / 28</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                        <p class="text-xs font-bold uppercase text-slate-500">Best Streak</p>
+                        <p id="final-streak" class="font-display text-2xl sm:text-3xl font-extrabold text-amber-400 mt-0.5">0</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button id="btn-end-missed" onclick="startRetryMissed()" class="hidden px-5 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-extrabold text-sm transition-colors items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span id="end-missed-label">Practice Missed (0)</span>
+                    </button>
+                    <button onclick="resetDeck()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-play"></i>
+                        <span>Play Again</span>
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. ALL 20 CHAPTER 4 REVIEW QUESTIONS + FUZZY SYNONYM PHRASE BANKS
+        // =========================================================================
+        const masterCards = [
+            // Q1: Table 1 Organelles & Cell Types
+            {
+                id: "q1-1",
+                ref: "Q1 • Table 1",
+                prompt: "What is the function of the nucleus, and which cell types have it?",
+                answer: "Controls cell (both)",
+                phrases: ["controls cell", "controls activities", "brain of cell", "holds dna", "stores dna", "genetic information", "directs cell", "control center", "both", "plant and animal"],
+                keywords: ["control", "dna", "genetic", "brain", "direct", "activit", "command", "both"],
+                detail: "Controls cell activities and stores genetic information (DNA). Found in both plant and animal cells."
+            },
+            {
+                id: "q1-2",
+                ref: "Q1 • Table 1",
+                prompt: "What is the function of the cell membrane, and which cells have it?",
+                answer: "Controls entry/exit (both)",
+                phrases: ["controls entry", "controls exit", "lets things in", "in and out", "protects cell", "outer barrier", "movement of substances", "regulates transport", "both"],
+                keywords: ["enter", "exit", "in", "out", "movement", "control", "barrier", "substance", "gate", "protect", "both"],
+                detail: "Controls the movement of substances into and out of the cell. Found in both plant and animal cells."
+            },
+            {
+                id: "q1-3",
+                ref: "Q1 • Table 1",
+                prompt: "What is the function of the vacuole, and how does it differ in plants vs. animals?",
+                answer: "Stores water, waste",
+                phrases: ["stores water", "stores food", "stores waste", "storage", "holds water", "large in plants", "small in animals", "water and nutrients"],
+                keywords: ["store", "storage", "water", "food", "waste", "nutrient", "hold", "sac"],
+                detail: "Stores water, food, and wastes. Both cell types have vacuoles (one large central vacuole in plants; small vacuoles in animals)."
+            },
+            {
+                id: "q1-4",
+                ref: "Q1 • Table 1",
+                prompt: "What is the function of the chloroplast, and which cells have it?",
+                answer: "Photosynthesis (plants only)",
+                phrases: ["makes food", "photosynthesis", "captures sunlight", "sunlight to food", "plant only", "plants only", "makes sugar", "glucose"],
+                keywords: ["photosynthesis", "food", "sun", "light", "sugar", "glucose", "plant"],
+                detail: "Uses sunlight, carbon dioxide, and water to make food (photosynthesis). Found in plant cells only."
+            },
+            {
+                id: "q1-5",
+                ref: "Q1 • Table 1",
+                prompt: "What is the function of mitochondria, and which cells have them?",
+                answer: "Makes energy (both)",
+                phrases: ["makes energy", "powerhouse", "powerhouse of cell", "cellular respiration", "energy production", "produces atp", "releases energy", "energy from food", "both"],
+                keywords: ["energy", "power", "powerhouse", "respiration", "atp", "food", "both"],
+                detail: "Releases usable energy from food for the cell through cellular respiration. Found in both plant and animal cells."
+            },
+            {
+                id: "q1-6",
+                ref: "Q1 • Table 1",
+                prompt: "What is the function of the cell wall, and which cells have it?",
+                answer: "Supports plants (plants)",
+                phrases: ["supports cell", "rigid support", "protects plant", "gives shape", "structure and support", "plant only", "plants only", "keeps upright"],
+                keywords: ["support", "rigid", "protect", "structure", "shape", "strong", "plant", "upright"],
+                detail: "Provides rigid support, structure, and protection around plant cells. Found in plant cells only."
+            },
+            {
+                id: "q1-7",
+                ref: "Q1 • Table 1",
+                prompt: "What is the function of a ribosome, and which cells have them?",
+                answer: "Makes proteins (both)",
+                phrases: ["makes proteins", "produces proteins", "builds proteins", "protein synthesis", "creates protein", "both"],
+                keywords: ["protein", "make", "produce", "build", "synthesiz", "both"],
+                detail: "Produces proteins needed by the cell. Found in both plant and animal cells."
+            },
+
+            // Q2 - Q11: What Do You Remember?
+            {
+                id: "q2",
+                ref: "Q2 • Cell Theory",
+                prompt: "Explain the three main ideas of the cell theory in your own words.",
+                answer: "Cells, basic unit, pre-existing",
+                phrases: ["all living things", "made of cells", "basic unit of life", "from pre-existing cells", "existing cells", "cells make cells"],
+                keywords: ["living", "basic", "unit", "pre-existing", "preexisting", "existing", "come from", "made of", "cells"],
+                detail: "1) All living things are made of one or more cells. 2) The cell is the basic unit of life. 3) All cells come from pre-existing cells."
+            },
+            {
+                id: "q3",
+                ref: "Q3 • Genetics",
+                prompt: "What are genes, and what is genetic information?",
+                answer: "DNA instructions for traits",
+                phrases: ["segments of dna", "dna instructions", "inherited traits", "coded instructions", "heredity", "controls traits", "dna code"],
+                keywords: ["dna", "trait", "instruction", "code", "segment", "heredit", "inherit", "blueprint"],
+                detail: "Genes are segments of DNA that carry instructions for specific traits; genetic information is the coded DNA instructions controlling how a cell functions."
+            },
+            {
+                id: "q4-a",
+                ref: "Q4a • Microscope",
+                prompt: "What parts of a microscope are responsible for magnification?",
+                answer: "Ocular & objective lenses",
+                phrases: ["ocular and objective", "eyepiece and objective", "objective lenses", "ocular lens", "lenses", "eyepiece"],
+                keywords: ["ocular", "eyepiece", "objective", "lens", "lenses"],
+                detail: "The ocular lens (eyepiece) and the objective lenses magnify the specimen."
+            },
+            {
+                id: "q4-b",
+                ref: "Q4b • Microscope",
+                prompt: "What parts of a microscope are used to focus the image?",
+                answer: "Coarse & fine knobs",
+                phrases: ["coarse and fine", "adjustment knobs", "coarse adjustment", "fine adjustment", "focus knobs", "knobs"],
+                keywords: ["coarse", "fine", "knob", "adjustment", "focus"],
+                detail: "The coarse-adjustment knob (rough focus) and fine-adjustment knob (sharp focus) focus the image."
+            },
+            {
+                id: "q5",
+                ref: "Q5 • Slides",
+                prompt: "What is the difference between a wet mount and a dry mount (with an example)?",
+                answer: "Liquid vs no liquid",
+                phrases: ["liquid vs dry", "water vs no water", "uses liquid", "drop of water", "cover slip", "pond water", "hair", "no liquid"],
+                keywords: ["liquid", "water", "drop", "no", "none", "without", "dry", "cover", "pond", "hair"],
+                detail: "A wet mount places a specimen in a drop of liquid under a cover slip (e.g., pond water); a dry mount uses no liquid (e.g., a strand of hair)."
+            },
+            {
+                id: "q6",
+                ref: "Q6 • Microscope",
+                prompt: "Which objective lens should you use first when observing a specimen?",
+                answer: "Low-power objective lens",
+                phrases: ["low power", "low-power", "lowest power", "smallest lens", "4x lens", "lowest"],
+                keywords: ["low", "lowest", "smallest", "4x"],
+                detail: "Always begin with the low-power objective lens so it is easier to locate and focus on the specimen."
+            },
+            {
+                id: "q7",
+                ref: "Q7 • Characteristics of Life",
+                prompt: "List key characteristics of living things (e.g., energy, growth, reproduction).",
+                answer: "Cells, energy, grow, reproduce",
+                phrases: ["made of cells", "need energy", "grow and develop", "reproduce", "respond to environment", "produce waste"],
+                keywords: ["cell", "energy", "grow", "reproduc", "respond", "waste", "adapt", "develop"],
+                detail: "Living things are made of cells, require energy, grow and develop, reproduce, respond to their environment, and produce waste."
+            },
+            {
+                id: "q8-a",
+                ref: "Q8a • Definitions",
+                prompt: "Define the term: cell.",
+                answer: "Basic unit of life",
+                phrases: ["basic unit of life", "smallest unit of life", "building block of life", "smallest living unit", "unit of life"],
+                keywords: ["basic", "smallest", "unit", "life", "living", "block"],
+                detail: "A cell is the smallest structural and functional unit that can perform all the processes of life."
+            },
+            {
+                id: "q8-b",
+                ref: "Q8b • Definitions",
+                prompt: "Define the term: organelle.",
+                answer: "Specialized cell structure",
+                phrases: ["part of a cell", "specialized structure", "cell organ", "structure inside cell", "performs a job", "cell part"],
+                keywords: ["structure", "part", "inside", "job", "function", "special", "organ"],
+                detail: "An organelle is a specialized structure inside a cell that performs a specific function."
+            },
+            {
+                id: "q8-c",
+                ref: "Q8c • Definitions",
+                prompt: "Define the term: compound microscope.",
+                answer: "Light + multiple lenses",
+                phrases: ["uses light and lenses", "two or more lenses", "light microscope", "multiple lenses", "lenses and light"],
+                keywords: ["light", "lens", "lenses", "two", "multiple"],
+                detail: "A microscope that uses light and two or more lenses to magnify a specimen."
+            },
+            {
+                id: "q8-d",
+                ref: "Q8d • Definitions",
+                prompt: "Define the term: electron microscope.",
+                answer: "Uses beam of electrons",
+                phrases: ["beam of electrons", "uses electrons", "electron beam", "high magnification", "electrons instead of light"],
+                keywords: ["electron", "beam", "magnif", "resolution"],
+                detail: "A microscope that uses a beam of electrons instead of light to produce ultra-high-magnification images."
+            },
+            {
+                id: "q8-e",
+                ref: "Q8e • Definitions",
+                prompt: "Define the term: magnification.",
+                answer: "Making image appear larger",
+                phrases: ["enlarging an image", "making things bigger", "how much larger", "zooming in", "enlargement", "image size"],
+                keywords: ["larger", "bigger", "enlarg", "size", "zoom", "magnif"],
+                detail: "Magnification is the degree to which an image of an object appears enlarged compared to its actual size."
+            },
+            {
+                id: "q9",
+                ref: "Q9 • Genetics",
+                prompt: "Where in a cell would you find chromosomes?",
+                answer: "Inside the nucleus",
+                phrases: ["in the nucleus", "inside nucleus", "the nucleus", "nucleus"],
+                keywords: ["nucleus", "nuclei"],
+                detail: "Chromosomes (coiled strands of DNA) are located inside the nucleus."
+            },
+            {
+                id: "q10",
+                ref: "Q10 • Diagrams",
+                prompt: "What are the features of a good-quality biological diagram?",
+                answer: "Pencil, title, ruler lines",
+                phrases: ["sharp pencil", "no shading", "clear title", "straight lines", "ruler lines", "magnification", "neat labels"],
+                keywords: ["pencil", "title", "ruler", "label", "line", "shading", "magnification", "neat", "clean"],
+                detail: "Drawn in sharp pencil with clear, continuous lines (no shading), includes a title and magnification, and uses straight horizontal ruler label lines."
+            },
+            {
+                id: "q11",
+                ref: "Q11 • Microscopes",
+                prompt: "What are the two main types of electron microscopes?",
+                answer: "TEM and SEM",
+                phrases: ["tem and sem", "transmission and scanning", "scanning and transmission", "transmission electron", "scanning electron"],
+                keywords: ["tem", "sem", "transmission", "scanning"],
+                detail: "Transmission Electron Microscope (TEM) and Scanning Electron Microscope (SEM)."
+            },
+
+            // Q12 - Q20: What Do You Understand?
+            {
+                id: "q12-a",
+                ref: "Q12a • Microscope",
+                prompt: "Explain briefly how a compound microscope works.",
+                answer: "Light bends through lenses",
+                phrases: ["light passes through", "lenses bend light", "light and lenses", "magnifies with light", "bends light"],
+                keywords: ["light", "bend", "refract", "lens", "pass", "magnif"],
+                detail: "Light passes through the specimen on the slide, then travels through the objective and ocular lenses, which bend the light to magnify the image."
+            },
+            {
+                id: "q12-b",
+                ref: "Q12b • Microscope",
+                prompt: "List two characteristics that make the compound microscope the most widely used.",
+                answer: "Inexpensive & views live cells",
+                phrases: ["cheap and portable", "inexpensive", "views living cells", "live specimens", "easy to use", "portable", "affordable"],
+                keywords: ["cheap", "inexpensive", "affordable", "portable", "live", "living", "easy", "small"],
+                detail: "It is relatively inexpensive/portable, and it allows you to observe living specimens."
+            },
+            {
+                id: "q13",
+                ref: "Q13 • Plant vs Animal",
+                prompt: "What are the main structural differences between plant and animal cells, and why do they matter?",
+                answer: "Cell wall & chloroplasts",
+                phrases: ["cell wall and chloroplasts", "large vacuole", "stand upright", "photosynthesis", "animals move", "rigid vs flexible"],
+                keywords: ["wall", "chloroplast", "vacuole", "upright", "support", "photosynthesis", "flexib", "move"],
+                detail: "Plant cells have a cell wall, chloroplasts, and a large central vacuole so plants can stand upright and make food; animal cells lack rigid walls so animals can move flexibly."
+            },
+            {
+                id: "q14",
+                ref: "Q14 • Genetic Info",
+                prompt: "Why is genetic information important, and what would happen if a cell lost it?",
+                answer: "Controls cell; cell dies",
+                phrases: ["cell would die", "cannot survive", "cannot reproduce", "makes proteins", "controls cell", "cell dies", "no instructions"],
+                keywords: ["die", "death", "survive", "function", "reproduc", "divide", "protein", "instruction", "control"],
+                detail: "Genetic information provides instructions to build proteins and run cellular processes. Without it, a cell could not repair itself, reproduce, or survive."
+            },
+            {
+                id: "q15",
+                ref: "Q15 • Cilia",
+                prompt: "Where in the human body do you find cells with cilia, and what do they do?",
+                answer: "Airways; sweep out dust",
+                phrases: ["respiratory tract", "lungs", "trachea", "windpipe", "airways", "sweep dust", "clear mucus", "remove dirt", "throat"],
+                keywords: ["respiratory", "trachea", "bronchi", "lung", "airway", "windpipe", "nose", "throat", "sweep", "dust", "mucus", "clean"],
+                detail: "Found lining the respiratory tract (trachea and bronchi), where they sweep trapped dust, germs, and mucus out of the airways."
+            },
+            {
+                id: "q16",
+                ref: "Q16 • Basic Units",
+                prompt: "Why are cells considered to be the basic units of life?",
+                answer: "Smallest unit alive",
+                phrases: ["smallest living unit", "performs all life functions", "carries out life processes", "smallest unit", "keeps organism alive"],
+                keywords: ["smallest", "single", "all", "every", "process", "function", "alive", "survive", "life"],
+                detail: "A single cell is the smallest structure capable of carrying out every process required to stay alive."
+            },
+            {
+                id: "q17-18",
+                ref: "Q17–18 • Electron vs Light",
+                prompt: "Why was the electron microscope so significant, and why can't light microscopes see tiny organelles?",
+                answer: "Sees tiny organelles/viruses",
+                phrases: ["sees smaller things", "tiny organelles", "ribosomes and viruses", "higher resolution", "light waves too big", "better magnification"],
+                keywords: ["organelle", "ribosome", "virus", "smaller", "tiny", "resolution", "wave", "detail", "magnif"],
+                detail: "Visible light waves are too large to resolve tiny structures. Electron microscopes achieve much higher resolution, revealing ribosomes and viruses."
+            },
+            {
+                id: "q19",
+                ref: "Q19 • Mitochondria",
+                prompt: "How would your life be limited if you only had half your normal mitochondria?",
+                answer: "Half energy; always tired",
+                phrases: ["less energy", "half the energy", "always tired", "constant fatigue", "very weak", "exhausted", "no stamina"],
+                keywords: ["half", "less", "low", "energy", "tired", "fatigue", "weak", "exhaust", "stamina"],
+                detail: "Your cells would produce only half as much energy from food, leaving you constantly fatigued, weak, and unable to sustain normal physical activity."
+            },
+            {
+                id: "q20",
+                ref: "Q20 • Electron Stains",
+                prompt: "How are stains used in electron microscopy, and how do they help diagnose disease?",
+                answer: "Creates contrast; spots disease",
+                phrases: ["creates contrast", "heavy metal stains", "identifies viruses", "diagnose disease", "spots cancer", "kidney disease", "shows cell damage"],
+                keywords: ["metal", "contrast", "virus", "disease", "diagnos", "kidney", "cancer", "abnormal", "damage", "pathogen"],
+                detail: "Heavy-metal stains scatter electrons to create dark-and-light contrast, helping doctors identify viruses and subtle cell damage in kidney diseases or cancers."
+            }
+        ];
+
+        // =========================================================================
+        // 2. SMART FUZZY & SEMANTIC SIMILARITY ENGINE
+        // =========================================================================
+        const STOPWORDS = new Set([
+            "a", "an", "the", "is", "are", "was", "were", "it", "its", "they", "them",
+            "to", "of", "for", "and", "or", "in", "on", "at", "by", "with", "that",
+            "this", "which", "what", "how", "why", "cell", "cells"
+        ]);
+
+        function normalizeText(str) {
+            return str
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function getSignificantTokens(str) {
+            return normalizeText(str)
+                .split(" ")
+                .filter(w => w.length > 1 && !STOPWORDS.has(w));
+        }
+
+        // Standard Levenshtein edit distance for typo tolerance
+        function levenshtein(a, b) {
+            if (a === b) return 0;
+            if (!a.length) return b.length;
+            if (!b.length) return a.length;
+
+            const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
+            for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    const cost = b[i - 1] === a[j - 1] ? 0 : 1;
+                    matrix[i][j] = Math.min(
+                        matrix[i - 1][j] + 1,
+                        matrix[i][j - 1] + 1,
+                        matrix[i - 1][j - 1] + cost
+                    );
+                }
+            }
+            return matrix[b.length][a.length];
+        }
+
+        function stringSimilarity(a, b) {
+            const maxLen = Math.max(a.length, b.length);
+            if (maxLen === 0) return 1;
+            return (maxLen - levenshtein(a, b)) / maxLen;
+        }
+
+        function evaluateFuzzyMatch(userRaw, card) {
+            const cleanUser = normalizeText(userRaw);
+            const cleanTarget = normalizeText(card.answer);
+
+            if (!cleanUser) return { isMatch: false, reason: "" };
+
+            // 1. Direct match against target answer or any synonym phrase
+            const allTargets = [cleanTarget, ...(card.phrases || []).map(normalizeText)];
+            for (const target of allTargets) {
+                if (cleanUser === target || cleanUser.includes(target) || (cleanUser.length >= 4 && target.includes(cleanUser))) {
+                    return { isMatch: true, reason: "Exact concept match" };
+                }
+                if (stringSimilarity(cleanUser, target) >= 0.72) {
+                    return { isMatch: true, reason: "Close phrase match" };
+                }
+            }
+
+            // 2. Keyword & typo-tolerant stem matching
+            const userWords = cleanUser.split(" ");
+            for (const kw of card.keywords) {
+                const cleanKw = normalizeText(kw);
+                if (cleanUser.includes(cleanKw)) {
+                    return { isMatch: true, reason: "Key concept matched" };
+                }
+                for (const uw of userWords) {
+                    if (uw.length >= 4 && cleanKw.length >= 4) {
+                        // Prefix/stem match or Levenshtein typo match (e.g. "mitocondria", "chlorplast", "nuclues")
+                        if (uw.startsWith(cleanKw.slice(0, 5)) || cleanKw.startsWith(uw.slice(0, 5))) {
+                            return { isMatch: true, reason: "Close concept match" };
+                        }
+                        if (stringSimilarity(uw, cleanKw) >= 0.76) {
+                            return { isMatch: true, reason: "Close spelling match" };
+                        }
+                    }
+                }
+            }
+
+            // 3. Token overlap similarity across target + synonym phrases
+            const userTokens = getSignificantTokens(userRaw);
+            if (userTokens.length > 0) {
+                for (const target of allTargets) {
+                    const targetTokens = getSignificantTokens(target);
+                    if (targetTokens.length === 0) continue;
+
+                    let hits = 0;
+                    for (const ut of userTokens) {
+                        const matched = targetTokens.some(tt =>
+                            ut === tt ||
+                            (ut.length >= 4 && tt.length >= 4 && stringSimilarity(ut, tt) >= 0.78)
+                        );
+                        if (matched) hits++;
+                    }
+
+                    const overlapRatio = hits / Math.min(userTokens.length, targetTokens.length);
+                    if (overlapRatio >= 0.65) {
+                        return { isMatch: true, reason: "Similar meaning" };
+                    }
+                }
+            }
+
+            return { isMatch: false, reason: "Different concept" };
+        }
+
+        // =========================================================================
+        // 3. DRILL ENGINE STATE & HANDLERS
+        // =========================================================================
+        let deck = [...masterCards];
+        let currentIndex = 0;
+        let isSubmitted = false;
+        let currentStreak = 0;
+        let bestStreak = 0;
+        let results = {}; // { [cardId]: true | false }
+        let isRetryMode = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCard(0);
+
+            document.addEventListener('keydown', (e) => {
+                if (!document.getElementById('summary-screen').classList.contains('hidden')) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        resetDeck();
+                    }
+                    return;
+                }
+
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAction();
+                }
+            });
+        });
+
+        function handleAction() {
+            if (!isSubmitted) {
+                checkAnswer();
+            } else {
+                nextCard();
+            }
+        }
+
+        function loadCard(idx) {
+            currentIndex = idx;
+            isSubmitted = false;
+            const card = deck[idx];
+
+            document.getElementById('drill-card').classList.remove('hidden');
+            document.getElementById('summary-screen').classList.add('hidden');
+
+            document.getElementById('q-ref-tag').textContent = card.ref;
+            document.getElementById('prompt-text').textContent = card.prompt;
+
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.disabled = false;
+            input.className = "w-full px-5 py-4 pr-24 rounded-2xl bg-slate-950 border-2 border-slate-800 text-white placeholder-slate-600 text-lg sm:text-xl font-bold focus:outline-none focus:border-emerald-500 transition-colors";
+
+            const btn = document.getElementById('btn-action');
+            btn.className = "absolute right-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wide transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-500/20";
+            document.getElementById('btn-action-text').textContent = "CHECK";
+            document.getElementById('key-hint').innerHTML = `Press <kbd class="px-1.5 py-0.5 bg-slate-800 text-slate-300 rounded font-mono">Enter</kbd> to submit`;
+
+            document.getElementById('result-panel').classList.add('hidden');
+            document.getElementById('detail-box').classList.add('hidden');
+            document.getElementById('btn-detail-toggle').textContent = "Full answer";
+
+            updateHUD();
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function updateHUD() {
+            const total = deck.length;
+            const pct = Math.round(((currentIndex + 1) / total) * 100);
+            const score = deck.filter(c => results[c.id] === true).length;
+
+            document.getElementById('card-counter').textContent = `${currentIndex + 1} / ${total}`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('score-count').textContent = score;
+            document.getElementById('streak-count').textContent = currentStreak;
+
+            const missedIds = Object.keys(results).filter(id => results[id] === false);
+            const retryBtn = document.getElementById('btn-retry-missed');
+            if (missedIds.length > 0 && !isRetryMode) {
+                retryBtn.classList.remove('hidden');
+                retryBtn.classList.add('inline-flex');
+                document.getElementById('missed-count-label').textContent = `Missed (${missedIds.length})`;
+            } else {
+                retryBtn.classList.add('hidden');
+                retryBtn.classList.remove('inline-flex');
+            }
+
+            const retryBadge = document.getElementById('retry-badge');
+            if (isRetryMode) {
+                retryBadge.classList.remove('hidden');
+            } else {
+                retryBadge.classList.add('hidden');
+            }
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('answer-input');
+            const userText = input.value.trim();
+            if (!userText) {
+                input.focus();
+                return;
+            }
+
+            isSubmitted = true;
+            const card = deck[currentIndex];
+            const evaluation = evaluateFuzzyMatch(userText, card);
+
+            recordGrade(evaluation.isMatch);
+            renderResultPanel(evaluation.isMatch, evaluation.reason, userText, card);
+        }
+
+        function recordGrade(isRight) {
+            const card = deck[currentIndex];
+            results[card.id] = isRight;
+
+            if (isRight) {
+                currentStreak++;
+                if (currentStreak > bestStreak) bestStreak = currentStreak;
+            } else {
+                currentStreak = 0;
+            }
+            updateHUD();
+        }
+
+        function overrideGrade(isRight) {
+            const card = deck[currentIndex];
+            if (results[card.id] === isRight) return;
+            const userText = document.getElementById('answer-input').value.trim();
+            recordGrade(isRight);
+            renderResultPanel(isRight, "Manually marked correct", userText, card);
+        }
+
+        function renderResultPanel(isRight, reason, userText, card) {
+            const input = document.getElementById('answer-input');
+            input.disabled = true;
+            input.className = `w-full px-5 py-4 pr-24 rounded-2xl bg-slate-950 border-2 text-lg sm:text-xl font-bold transition-colors ${
+                isRight ? 'border-emerald-500/60 text-emerald-200' : 'border-rose-500/60 text-rose-200'
+            }`;
+
+            const btn = document.getElementById('btn-action');
+            btn.className = "absolute right-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wide transition-all flex items-center gap-1.5 shadow-lg";
+            document.getElementById('btn-action-text').textContent = "NEXT";
+            document.getElementById('key-hint').innerHTML = `Press <kbd class="px-1.5 py-0.5 bg-slate-800 text-slate-300 rounded font-mono">Enter</kbd> for next question`;
+
+            const badge = document.getElementById('status-badge');
+            const overrideBtn = document.getElementById('btn-override-yes');
+            const reasonEl = document.getElementById('match-reason');
+
+            if (isRight) {
+                badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+                badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> CORRECT!`;
+                reasonEl.textContent = reason ? `• ${reason}` : "";
+                overrideBtn.classList.add('hidden');
+            } else {
+                badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30";
+                badge.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> NOT QUITE`;
+                reasonEl.textContent = "";
+                overrideBtn.classList.remove('hidden');
+            }
+
+            document.getElementById('user-echo-text').textContent = userText || "—";
+            document.getElementById('model-short-text').textContent = card.answer;
+            document.getElementById('model-detail-text').textContent = card.detail;
+
+            document.getElementById('result-panel').classList.remove('hidden');
+        }
+
+        function toggleDetail() {
+            const box = document.getElementById('detail-box');
+            const btn = document.getElementById('btn-detail-toggle');
+            const isHidden = box.classList.contains('hidden');
+            if (isHidden) {
+                box.classList.remove('hidden');
+                btn.textContent = "Hide full";
+            } else {
+                box.classList.add('hidden');
+                btn.textContent = "Full answer";
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex + 1 < deck.length) {
+                loadCard(currentIndex + 1);
+            } else {
+                showSummary();
+            }
+        }
+
+        function skipCard() {
+            const card = deck[currentIndex];
+            if (results[card.id] === undefined) {
+                results[card.id] = false;
+                currentStreak = 0;
+            }
+            nextCard();
+        }
+
+        function showSummary() {
+            document.getElementById('drill-card').classList.add('hidden');
+            document.getElementById('summary-screen').classList.remove('hidden');
+
+            const total = deck.length;
+            const correctCount = deck.filter(c => results[c.id] === true).length;
+            const missedCards = deck.filter(c => results[c.id] === false);
+
+            document.getElementById('final-score').textContent = `${correctCount} / ${total}`;
+            document.getElementById('final-streak').textContent = bestStreak;
+
+            const endMissedBtn = document.getElementById('btn-end-missed');
+            if (missedCards.length > 0) {
+                endMissedBtn.classList.remove('hidden');
+                endMissedBtn.classList.add('inline-flex');
+                document.getElementById('end-missed-label').textContent = `Practice Missed (${missedCards.length})`;
+            } else {
+                endMissedBtn.classList.add('hidden');
+                endMissedBtn.classList.remove('inline-flex');
+            }
+        }
+
+        function shuffleDeck() {
+            isRetryMode = false;
+            deck = [...masterCards];
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            results = {};
+            currentStreak = 0;
+            loadCard(0);
+        }
+
+        function startRetryMissed() {
+            const missedIds = Object.keys(results).filter(id => results[id] === false);
+            if (missedIds.length === 0) return;
+
+            isRetryMode = true;
+            deck = masterCards.filter(c => missedIds.includes(c.id));
+            results = {};
+            currentStreak = 0;
+            loadCard(0);
+        }
+
+        function resetDeck() {
+            isRetryMode = false;
+            deck = [...masterCards];
+            results = {};
+            currentStreak = 0;
+            bestStreak = 0;
+            loadCard(0);
+        }
+    </script>
+</body>
+</html>
